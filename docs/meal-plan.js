@@ -10,6 +10,11 @@ const T = {
         empty: "Nessun piano trovato per questa settimana. Ora di farne uno.",
         error: "Impossibile caricare il piano in questo momento \u2014 aprilo direttamente su GitHub." },
 }[LANG];
+
+// Recipe text comes from markdown and is shown as plain text: escape it before it
+// goes into HTML, so that a "<" in a recipe (or a cookbook from someone else) is
+// printed, never run.
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const DAY_IT = { Monday: "Luned\u00ec", Tuesday: "Marted\u00ec", Wednesday: "Mercoled\u00ec",
   Thursday: "Gioved\u00ec", Friday: "Venerd\u00ec", Saturday: "Sabato", Sunday: "Domenica" };
 const dayLabel = day => (LANG === "it" ? DAY_IT[day] || day : day);
@@ -43,10 +48,10 @@ function renderDays(days) {
     const isToday = entry.day === TODAY;
     article.className = `recipe-card day-card${isToday ? " today" : ""}`;
     article.innerHTML = `
-      <p class="tag">${dayLabel(entry.day)}${isToday ? ` · ${T.today}` : ""}</p>
-      <div class="meal"><span class="meal-label">${T.lunch}</span><p>${entry.lunch || "—"}</p></div>
-      <div class="meal"><span class="meal-label">${T.dinner}</span><p>${entry.dinner || "—"}</p></div>
-      ${entry.notes ? `<p class="day-note">${entry.notes}</p>` : ""}`;
+      <p class="tag">${esc(dayLabel(entry.day))}${isToday ? ` · ${T.today}` : ""}</p>
+      <div class="meal"><span class="meal-label">${T.lunch}</span><p>${esc(entry.lunch || "—")}</p></div>
+      <div class="meal"><span class="meal-label">${T.dinner}</span><p>${esc(entry.dinner || "—")}</p></div>
+      ${entry.notes ? `<p class="day-note">${esc(entry.notes)}</p>` : ""}`;
     return article;
   }));
 }

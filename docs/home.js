@@ -13,13 +13,18 @@ const T = {
         emptyText: "Aggiungi file markdown nella cartella recipes e ricostruisci — questa pagina si riempie da sola." },
 }[LANG];
 
+// Recipe text comes from markdown and is shown as plain text: escape it before it
+// goes into HTML, so that a "<" in a recipe (or a cookbook from someone else) is
+// printed, never run.
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 const grid = document.querySelector("#homeRecipes");
 
 function card({ href, icon, tag, title, text }) {
   const a = document.createElement("a");
   a.className = "recipe-card";
   a.href = href;
-  a.innerHTML = `<div class="recipe-icon">${icon}</div><p class="tag">${tag}</p><h3>${title}</h3><p>${text}</p>`;
+  a.innerHTML = `<div class="recipe-icon">${esc(icon)}</div><p class="tag">${esc(tag)}</p><h3>${esc(title)}</h3><p>${esc(text)}</p>`;
   return a;
 }
 
@@ -28,7 +33,7 @@ fetch("recipes.json")
   .then(data => {
     // recipes.json is already sorted best-first (production ready, then tested)
     const top = data.recipes.slice(0, 5).map(recipe => card({
-      href: `recipes.html?open=${recipe.id}`,
+      href: `recipes.html?open=${encodeURIComponent(recipe.id)}`,
       icon: recipe.icon,
       tag: recipe.category,
       title: recipe.title,

@@ -10,6 +10,11 @@ const T = {
         error: "Impossibile caricare la lista in questo momento \u2014 aprila direttamente su GitHub." },
 }[LANG];
 
+// Recipe text comes from markdown and is shown as plain text: escape it before it
+// goes into HTML, so that a "<" in a recipe (or a cookbook from someone else) is
+// printed, never run.
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 
 const statusEl = document.querySelector("#shoppingStatus");
 const grid = document.querySelector("#shoppingGrid");
@@ -67,7 +72,7 @@ function render() {
     const remaining = section.items.filter(i => !isChecked(i)).length;
 
     const heading = document.createElement("div");
-    heading.innerHTML = `<p class="tag">${remaining} ${T.toBuy}</p><h3>${section.title}</h3>`;
+    heading.innerHTML = `<p class="tag">${remaining} ${T.toBuy}</p><h3>${esc(section.title)}</h3>`;
     article.appendChild(heading);
 
     const list = document.createElement("ul");
@@ -75,7 +80,7 @@ function render() {
     section.items.forEach(item => {
       const li = document.createElement("li");
       li.className = isChecked(item) ? "checked" : "";
-      li.innerHTML = `<span class="box" aria-hidden="true"></span>${item.text}`;
+      li.innerHTML = `<span class="box" aria-hidden="true"></span>${esc(item.text)}`;
       li.setAttribute("role", "checkbox");
       li.setAttribute("aria-checked", isChecked(item));
       li.tabIndex = 0;
