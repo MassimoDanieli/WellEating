@@ -6,11 +6,13 @@ on:
     paths:
       - "recipes/**"
       - "scripts/build_recipes.py"
+      - "tests/**"
       - "CHANGELOG.md"
   pull_request:
     paths:
       - "recipes/**"
       - "scripts/build_recipes.py"
+      - "tests/**"
       - "CHANGELOG.md"
   workflow_dispatch:
 
@@ -27,6 +29,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
       - run: python3 scripts/build_recipes.py --check
 
   # On main: regenerate and commit.
@@ -41,6 +45,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests
 
       - name: Generate docs/recipes.json from recipes/**.md
         run: python3 scripts/build_recipes.py

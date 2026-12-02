@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.2 - 2026-12-02
+
+Maintenance, from a code review.
+
+- **Security:** recipe text, the shopping list and the meal plan were
+  inserted into the pages as HTML, so a `<` in a recipe ran as markup and
+  a cookbook loaded with `CONTENT_REPO` could run script on the site. All
+  of it is now escaped and shown exactly as written; links to recipes and
+  sources are URL-encoded.
+- Cooking time: "1 hour 20 minutes", "1h20" and "1.5 hours" are read in
+  hours as well as minutes (they used to become 1 minute), and the
+  template's Preparation / Cooking / Total lines are understood: Total
+  wins, otherwise the parts are added up. A recipe without a time no
+  longer shows "⏱ null min".
+- The template's ⭐ rating stars are counted, like ★.
+- Tests for `scripts/build_recipes.py` in `tests/`, run by the
+  Build recipes.json workflow.
+
 ## 0.7.1 - 2026-11-15
 
 Maintenance: the v0.7.0 image did not start, and its Helm chart was never

@@ -101,6 +101,44 @@ def list_items(body):
     return items
 
 
+HOURS = r"(\d+(?:[.,]\d+)?)\s*(?:h|hr|hrs|hours?|ore|ora)(?![a-z])"
+MINUTES = r"(\d+)\s*(?:m|min|mins|minutes?|minut[io])(?![a-z])"
+TOTAL = re.compile(r"^\W*(?:total|totale)\b", re.IGNORECASE)
+PARTS = re.compile(r"^\W*(?:prep|preparation|preparazione|cook|cooking|cottura)\b", re.IGNORECASE)
+
+
+def minutes_in(text):
+    """Minutes in a phrase such as "25 minutes", "1 hour 20 minutes", "1h20" or "90"."""
+    hours = sum(float(h.replace(",", ".")) for h in re.findall(HOURS, text, re.IGNORECASE))
+    minutes = sum(int(m) for m in re.findall(MINUTES, text, re.IGNORECASE))
+    if not hours and not minutes:
+        bare = re.search(r"\d+", text)
+        return int(bare.group()) if bare else None
+    if hours and not minutes:
+        # "1h20": the minutes after an hour carry no unit
+        trailing = re.search(r"(?:h|hr|hrs|hours?|ore|ora)\s*(\d+)\s*$", text, re.IGNORECASE)
+        minutes = int(trailing.group(1)) if trailing else 0
+    return round(hours * 60 + minutes)
+
+
+def parse_time(body):
+    """Total minutes from a ## Time section.
+
+    The template lists Preparation, Cooking and Total: Total wins when it is
+    filled in, otherwise preparation and cooking are added up; a section with
+    no such labels ("25 minutes") is read as a whole.
+    """
+    lines = [line for line in body.splitlines() if re.search(r"\d", line)]
+    totals = [line for line in lines if TOTAL.match(line)]
+    if totals:
+        return minutes_in(totals[0].split(":", 1)[-1])
+    parts = [line for line in lines if PARTS.match(line)]
+    if parts:
+        found = [minutes_in(line.split(":", 1)[-1]) for line in parts]
+        return sum(m for m in found if m) or None
+    return minutes_in(body) if lines else None
+
+
 def parse_recipe(path):
     text = path.read_text(encoding="utf-8")
     preamble, sections = parse_sections(text)
@@ -118,13 +156,11 @@ def parse_recipe(path):
     category = field("Category") or CATEGORY_BY_FOLDER.get(folder, folder.capitalize())
     icon = field("Icon") or ICON_BY_CATEGORY.get(category, "🍽️")
 
-    time_minutes = None
-    time_body = sections.get("Time", "")
-    m = re.search(r"(\d+)", time_body)
-    if m:
-        time_minutes = int(m.group(1))
+    time_minutes = parse_time(sections.get("Time", ""))
 
-    rating = sections.get("Rating", "").count("★") or None
+    # The template writes the rating with ⭐ (filled) and ☆ (empty); older recipes use ★.
+    rating_text = sections.get("Rating", "")
+    rating = (rating_text.count("★") + rating_text.count("⭐")) or None
 
     known = {"Summary", "Rating", "Time", "Ingredients", "Method", "Notes"}
     notes = list_items(sections.get("Notes", "")) or (
